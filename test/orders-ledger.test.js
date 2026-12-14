@@ -4,6 +4,18 @@ const orders = require('../lib/orders');
 const dates = require('../lib/dates');
 const ledger = require('../lib/ledger');
 
+test('a single day includes both formats and sorts by descending ID without reordering storage', () => {
+  const db = { orders: [
+    { id: 9, date: '01/02/2022' },
+    { id: 10, date: '2022-02-01' },
+    { id: 11, date: '01/02/2022', status: 'cancelled' },
+    { id: 12, date: '02/02/2022' }
+  ] };
+  const filters = { from: '2022-02-01', to: '2022-02-01', status: 'completed' };
+  assert.deepEqual(orders.list(db, filters).map(o => o.id), [10, 9]);
+  assert.deepEqual(db.orders.map(o => o.id), [9, 10, 11, 12]);
+});
+
 test('order history crosses month and year boundaries in both date formats', () => {
   const db = {orders:['28/12/2021','30/01/2022','15/03/2022'].map((date,id)=>({id,date}))};
   assert.deepEqual(orders.list(db,{}).map(o=>o.id),[2,1,0]);

@@ -3,6 +3,13 @@ const assert = require('node:assert/strict');
 const inventory = require('../lib/inventory');
 const orders = require('../lib/orders');
 
+test('legacy productId restores only the matching SKU and leaves holds intact', () => {
+  const products = [{ id: 1, stock: 3, reserved: 3 }, { id: 2, stock: 4 }];
+  inventory.release(products, [{ productId: 1, qty: '2' }, { productId: 9, qty: 1 }]);
+  assert.deepEqual(products, [{ id: 1, stock: 5, reserved: 3 }, { id: 2, stock: 4 }]);
+  assert.equal(inventory.getSellableStock(products[0]), 2);
+});
+
 test('last sellable unit can be sold while reserved stock stays unavailable', () => {
   for (const product of [{id:1,stock:1,reserved:0},{id:1,stock:4,reserved:3}]) {
     for (const [qty,want] of [[1,true],[2,false],[0,false]]) {

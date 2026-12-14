@@ -3,6 +3,16 @@ const assert = require('node:assert/strict');
 const invoice = require('../lib/invoice');
 const pricing = require('../lib/pricing');
 
+test('5% and 12% lines print independently and a one-paise mismatch remains visible', () => {
+  const items = ['1006', '0904'].map(hsn => ({ hsn, price: 100, qty: 1, name: 'Sample' }));
+  const order = { id: 1, items, total: 217 };
+  const figures = invoice.computeInvoiceFigures(order);
+  assert.deepEqual(figures.rows.map(row => [row.gstPercent, row.lineTax]), [[5, 5], [12, 12]]);
+  assert.equal(figures.total, 217);
+  assert.doesNotMatch(invoice.render(order), /Accountant Reconciliation Notice/);
+  assert.match(invoice.render({ ...order, total: 216.99 }), /Accountant Reconciliation Notice:.*\+₹0\.01/);
+});
+
 const cases = [
   ['mixed slabs', [[140, 2, '0902'], [165, 2, '0713']], '', 676.90],
   ['coupon before tax', [[640, 1, '1006'], [190, 2, '1512']], 'SAVE10', 963.90],
