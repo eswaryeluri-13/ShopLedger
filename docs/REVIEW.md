@@ -10,7 +10,9 @@ The fork preserves the starter's application on `main`. The three corrections an
 2. **Diagram.** [Open the diagram](architecture.svg) or [inspect its browser screenshot](evidence/CP2-architecture.png). The [project instructions](../AGENTS.md) and diagram precede the first characterization commit.
 3. **Test.** [Ten passing characterizations](evidence/CP3-characterization.png) describe the uncorrected modules at [96b58a7](https://github.com/eswaryeluri-13/ShopLedger/commit/96b58a735ad16a16131d56a258773804be07e7e2). All test records are in memory.
 4. **Fix and review.** [Compare the test runs](evidence/CP4-regressions.png). At [842a7b8](https://github.com/eswaryeluri-13/ShopLedger/commit/842a7b89e5e8cd2c48015f4cf6c0da632ebd5d3f) the all-18% control passed and eight expectations failed. At [8201719](https://github.com/eswaryeluri-13/ShopLedger/commit/82017199c964bb4d0ff383b67cc6a6d832e4eee3) the same nine passed. [Three additional checks](evidence/CP4-extended.png) bring the total to 12. Screenshots show filtered Node TAP output.
-5. **Pull request.** See [open reviews within this fork](https://github.com/eswaryeluri-13/ShopLedger/pulls). Keep the comparison branch unmerged.
+5. **Pull request.** [PR #1](https://github.com/eswaryeluri-13/ShopLedger/pull/1) runs from `fix/shop` to `main` within this fork. The [signed-out GitHub screenshot](evidence/CP5-pull-request.png) shows the PR before this evidence update. Keep the comparison branch unmerged.
+
+An independent clone of the public branch at `e663543` on Node.js 24.19.0 reproduced the three earlier test runs, passed all 12 final tests and passed the isolated Express checks. Its working tree stayed clean.
 
 ## What changed in each test file
 
