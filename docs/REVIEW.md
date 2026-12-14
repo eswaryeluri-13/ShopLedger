@@ -1,0 +1,31 @@
+# ShopLedger review · 14 December 2026
+
+[Corrected branch](https://github.com/eswaryeluri-13/ShopLedger/tree/fix/shop) · [Compare with main](https://github.com/eswaryeluri-13/ShopLedger/compare/main...fix/shop) · [Run the app and tests](../README.md#run-the-fixed-version)
+
+The fork preserves the starter's application on `main`. The three corrections and their tests live together on `fix/shop`. This is a reproducible replay of prior workshop work. The fixes were already known when the branch was assembled.
+
+## Five checkpoints
+
+1. **Explain.** [Read-only explanation](evidence/CP1-read-only.png) and detailed notes for [invoice](evidence/CP1-invoice.png), [stock](evidence/CP1-stock.png) and [history](evidence/CP1-history.png). These screenshots show retrospective Codex reports rendered as documents. They do not show the original chat.
+2. **Diagram.** [Open the diagram](architecture.svg) or [inspect its browser screenshot](evidence/CP2-architecture.png). The [project instructions](../AGENTS.md) and diagram precede the first characterization commit.
+3. **Test.** [Ten passing characterizations](evidence/CP3-characterization.png) describe the uncorrected modules at [96b58a7](https://github.com/eswaryeluri-13/ShopLedger/commit/96b58a735ad16a16131d56a258773804be07e7e2). All test records are in memory.
+4. **Fix and review.** [Compare the test runs](evidence/CP4-regressions.png). At [842a7b8](https://github.com/eswaryeluri-13/ShopLedger/commit/842a7b89e5e8cd2c48015f4cf6c0da632ebd5d3f) the all-18% control passed and eight expectations failed. At [8201719](https://github.com/eswaryeluri-13/ShopLedger/commit/82017199c964bb4d0ff383b67cc6a6d832e4eee3) the same nine passed. [Three additional checks](evidence/CP4-extended.png) bring the total to 12. Screenshots show filtered Node TAP output.
+5. **Pull request.** See [open reviews within this fork](https://github.com/eswaryeluri-13/ShopLedger/pulls). Keep the comparison branch unmerged.
+
+## What changed in each test file
+
+The numbers here follow GitHub. The [interactive deck](https://codex-workshop-jayan.radiantbuffalo1.chatgpt.site/) and diagram put history second and stock third.
+
+| Issue and code change | Reproduction on a disposable copy | Updated expectations |
+|---|---|---|
+| [1 · Invoice](https://github.com/eswaryeluri-13/ShopLedger/commit/bf0e7eb1335dc43487caccf35b19e2c90f995920) | Seven of eight invoices differed. Order 1002 printed ₹1,083.24 against ₹963.90 billed. | [Five tests](../test/invoice.test.js) cover mixed slabs, 5% and 12% without a coupon, SAVE10 before tax, its ₹150 cap and an 18% control. Reusing checkout totals fixes the calculation while preserving a warning for a one-paise difference. |
+| [2 · Stock](https://github.com/eswaryeluri-13/ShopLedger/commit/38b3d8f5267d24bcb71bf50410a1e579dd6399dd) | The last unit was rejected and cancelling 1007 restored no physical units. | [Three tests](../test/inventory.test.js) replace the availability and cancellation snapshots, aggregate duplicate lines and cover older product IDs. The check allows equality. Reversal adds physical stock once while preserving holds. |
+| [3 · History and khata](https://github.com/eswaryeluri-13/ShopLedger/commit/82017199c964bb4d0ff383b67cc6a6d832e4eee3) | January included a December order. A text payment of 500 yielded a balance of −₹1,198,067.99. | [Four tests](../test/orders-ledger.test.js) replace day-first ordering and numeric, text and invalid payment snapshots. Chronological keys support both date formats. Equal days sort by descending ID. A ₹500 payment leaves ₹732.01. Invalid inputs preserve the receipt counter. |
+
+## Review and verification
+
+- The manual diff review covered `lib/invoice.js`, `lib/inventory.js`, `lib/dates.js`, the listing comparator in `lib/orders.js` and settlement handling in `lib/ledger.js`. Fiscal-year calculation now reads the year from the new date key. No routes, configuration, dependency manifest, lockfile or source data changed.
+- Run `node --test` at each linked commit in separate disposable clones. To check the original HTTP behaviour, run `node scripts/verify-routes.cjs --original ../starter` from the fixed clone, with the original and its npm dependencies installed in a sibling folder named `starter`. For the corrected version use `node scripts/verify-routes.cjs .`.
+- The [HTTP checks](../scripts/verify-routes.cjs) copy the server and its fixture into temporary storage. All eight invoices reconcile. The checks include persisted receipts, rejected payments, a mixed-rate credit sale with coupon, stock holds, reversal and a second cancellation attempt.
+- The [browser demo](https://eswaryeluri-13.github.io/Tillmatch/workshop/#invoice) uses synthetic data. Its separate checks cover direct links, invoice comparison, filtering, payments, stock limits, cancellation, mobile layout and session isolation.
+- **Known boundary.** The original checkout route can convert a nonpositive quantity to one before inventory validation. The inventory module rejects zero when called directly. Changing `routes/orders.js` falls outside the ticket scope. Concurrent JSON writes and historical tax configuration changes also remain separate concerns.
