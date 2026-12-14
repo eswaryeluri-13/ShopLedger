@@ -4,39 +4,28 @@ const orders = require('../lib/orders');
 const dates = require('../lib/dates');
 const ledger = require('../lib/ledger');
 
-test('CURRENT BEHAVIOUR: history and bounds', () => {
-  const db = {orders: ['28/12/2021', '30/01/2022', '15/03/2022'].map((date, id) => ({id, date}))};
-  const list = filters => orders.list(db, filters).map(order => order.id);
-  assert.deepEqual(list({}), [1, 0, 2]);
-  assert.deepEqual(list({from: '2022-01-01', to: '2022-01-31'}), [1, 0, 2]);
-  assert.deepEqual(list({from: '2022-01-30', to: '2022-03-15'}), []);
-  assert.equal(dates.normalizeDateKey('2021-12-28'), '28/12/2021');
-  assert.equal(dates.normalizeDateKey('28/12/2021'), '28/12/2021');
+test('order history crosses month and year boundaries in both date formats', () => {
+  const db = {orders:['28/12/2021','30/01/2022','15/03/2022'].map((date,id)=>({id,date}))};
+  assert.deepEqual(orders.list(db,{}).map(o=>o.id),[2,1,0]);
+  assert.deepEqual(orders.list(db,{from:'2022-01-30',to:'2022-03-15'}).map(o=>o.id),[2,1]);
+  assert.equal(dates.normalizeDateKey('28/12/2021'),dates.normalizeDateKey('2021-12-28'));
+  assert.equal(dates.getFiscalYear('2022-03-15'),'FY21-22');
+  assert.equal(dates.getFiscalYear('01/04/2022'),'FY22-23');
 });
-
-function account() {
-  return {
-    customers: [{id: 1, totalBilled: 2432.01, totalSettled: 1200, balance: 1232.01}],
-    nextSettlementId: 1
-  };
-}
-
-test('CURRENT BEHAVIOUR: numeric and text settlements', () => {
-  const numeric = ledger.recordSettlement(account(), 1, 500);
-  const text = ledger.recordSettlement(account(), 1, '500');
-  assert.deepEqual([numeric.customer.totalSettled, numeric.customer.balance], [1700, 732.01]);
-  assert.deepEqual([text.customer.totalSettled, text.customer.balance], ['1200500', -1198067.99]);
-  assert.equal(text.settlement.amount, 500);
-});
-
-test('CURRENT BEHAVIOUR: zero, negative and nonnumeric amounts', () => {
-  for (const amount of [0, -10]) {
-    const db = account();
-    assert.equal(ledger.recordSettlement(db, 1, amount).ok, false);
-    assert.deepEqual(db, account());
+test('numeric and text payments update balance and receipt consistently', () => {
+  for (const amount of [500,'500']) {
+    const db = {customers:[{id:1,totalBilled:2432.01,totalSettled:1200}],nextSettlementId:1};
+    const res = ledger.recordSettlement(db,1,amount);
+    assert.equal(res.customer.balance,732.01);
+    assert.equal(res.customer.totalSettled,1700);
+    assert.equal(res.settlement.amount,500);
   }
-  const invalid = ledger.recordSettlement(account(), 1, 'abc');
-  assert.equal(invalid.ok, true);
-  assert.equal(invalid.customer.totalSettled, '1200abc');
-  assert.ok(Number.isNaN(invalid.customer.balance));
+});
+test('invalid settlements preserve ledger and receipt sequence', () => {
+  for (const amount of [0,-10,'abc',Infinity,true,null,[],0.001]) {
+    const db = {customers:[{id:1,totalSettled:0}],nextSettlementId:5};
+    const before = structuredClone(db);
+    assert.equal(ledger.recordSettlement(db,1,amount).ok,false);
+    assert.deepEqual(db,before);
+  }
 });
