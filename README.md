@@ -20,6 +20,7 @@ Use Node.js 22 or newer, npm and Git. Clone into a fresh directory. The built-in
 git clone --branch fix/shop https://github.com/eswaryeluri-13/ShopLedger.git
 cd ShopLedger
 node --test
+node scripts/check-boundaries.cjs
 npm install --ignore-scripts --no-package-lock --no-audit --no-fund
 node scripts/verify-routes.cjs .
 ```
@@ -27,6 +28,8 @@ node scripts/verify-routes.cjs .
 The HTTP checks exercise a temporary data copy. For manual checkout, run `npm start` in a disposable clone and open [localhost:3000](http://localhost:3000). A manual sale updates the clone's `data/db.json`. Use `node --test` because the starter's npm test command is a placeholder.
 
 ## Architecture
+
+[Read-only Codex trace](docs/Codex-CP1-ticket-trace.md) · [CP1 screenshot](docs/evidence/CP1-read-only.png) · [All five checkpoints](docs/REVIEW.md) · [Open PR within this fork](https://github.com/eswaryeluri-13/ShopLedger/pull/1)
 
 ![Browser, Express routers, pricing, ledger, inventory and order storage](docs/architecture.svg)
 
